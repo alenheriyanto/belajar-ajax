@@ -27,18 +27,17 @@ class ProductController extends Controller
         return response()->json($products);   // data dikirim sebagai JSON
     }
 
-    public function create()
-    {
-        return view('products.create');
-    }
-
     public function store(Request $request)
     {
+        // Kalau gagal, Laravel otomatis membalas status 422 + JSON berisi errors
         $data = $request->validate($this->rules(), $this->messages());
 
-        Product::create($data);
+        $product = Product::create($data);
 
-        return redirect()->route('products.index')->with('success', 'Produk berhasil ditambahkan');
+        return response()->json([
+            'message' => 'Produk berhasil ditambahkan',
+            'data' => $product,
+        ], 201);
     }
 
     public function edit(Product $product)

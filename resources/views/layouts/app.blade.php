@@ -28,6 +28,8 @@
 </main>
 
 {{-- jQuery: dipasang SEBELUM script lain yang memakainya --}}
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-area"></div>
+
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
@@ -39,6 +41,21 @@
     // Ubah teks menjadi aman untuk HTML (mencegah XSS): <b> ditampilkan apa adanya, tidak dijalankan
     function esc(teks) {
         return $('<div>').text(teks ?? '').html();
+    }
+
+    // Notifikasi kecil di pojok kanan bawah. tipe: success | danger | warning
+    function notif(pesan, tipe = 'success') {
+        const el = $(`<div class="toast align-items-center text-bg-${tipe} border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>`);
+        el.find('.toast-body').text(pesan);
+        $('#toast-area').append(el);
+        const t = new bootstrap.Toast(el[0], { delay: 2500 });
+        el.on('hidden.bs.toast', () => el.remove());
+        t.show();
     }
 </script>
 @stack('scripts')
