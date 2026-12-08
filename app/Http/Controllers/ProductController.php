@@ -15,9 +15,14 @@ class ProductController extends Controller
         return view('products.index');   // hanya kerangka halaman, tanpa data
     }
 
-    public function data()
+    public function data(Request $request)
     {
-        $products = Product::latest('id')->paginate(8);
+        $search = $request->query('search');
+
+        $products = Product::query()
+            ->when($search, fn ($q) => $q->where('nama', 'like', "%{$search}%"))
+            ->latest('id')
+            ->paginate(8);
 
         return response()->json($products);   // data dikirim sebagai JSON
     }
