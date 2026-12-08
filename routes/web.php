@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/products');
 
+Route::get('/products/export/xlsx', [ProductController::class, 'exportXlsx'])->name('products.export.xlsx');
+Route::get('/products/export/pdf', [ProductController::class, 'exportPdf'])->name('products.export.pdf');
 Route::get('/products/data', [ProductController::class, 'data'])->name('products.data');   // data JSON
 Route::resource('products', ProductController::class)->except('show', 'create', 'edit');
 

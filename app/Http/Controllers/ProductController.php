@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ProductsExport;
 use App\Models\Product;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
 /**
@@ -58,6 +60,32 @@ class ProductController extends Controller
         $product->delete();
 
         return response()->json(['message' => 'Produk berhasil dihapus']);
+    }
+
+    // ===== EXPORT =====
+    // Keduanya ikut kata kunci pencarian (?search=...), jadi isi file sama dengan yang dicari user.
+
+    public function exportXlsx(Request $request)
+    {
+        $search = (string) $request->query('search', '');
+
+        return (new ProductsExport($search))->download('data-produk.xlsx');
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $search = (string) $request->query('search', '');
+
+        $products = Product::query()
+            ->when($search !== '', fn ($q) => $q->where('nama', 'like', "%{$search}%"))
+            ->orderBy('id')
+            ->get();
+
+        $pdf = Pdf::loadView('exports.products-pdf', compact('products', 'search'))
+            ->setPaper('a4', 'portrait')
+            ->setOption('isFontSubsettingEnabled', true);   // simpan huruf yang dipakai saja -> file kecil
+
+        return $pdf->download('data-produk.pdf');
     }
 
     private function rules(): array

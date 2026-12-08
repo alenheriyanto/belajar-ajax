@@ -3,7 +3,23 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 fw-bold mb-0">Data Produk</h1>
-    <button class="btn btn-primary" id="btn-tambah"><i class="bi bi-plus-lg"></i> Tambah Produk</button>
+    <div class="d-flex gap-2">
+        <div class="dropdown">
+            <button class="btn btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" id="btn-export">
+                <i class="bi bi-download"></i> Export
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><h6 class="dropdown-header">Cara 1: link biasa</h6></li>
+                <li><a class="dropdown-item btn-export-link" href="#" data-format="xlsx"><i class="bi bi-file-earmark-excel text-success"></i> Excel (.xlsx)</a></li>
+                <li><a class="dropdown-item btn-export-link" href="#" data-format="pdf"><i class="bi bi-file-earmark-pdf text-danger"></i> PDF</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><h6 class="dropdown-header">Cara 2: AJAX (Blob)</h6></li>
+                <li><a class="dropdown-item btn-export-ajax" href="#" data-format="xlsx"><i class="bi bi-file-earmark-excel text-success"></i> Excel (.xlsx)</a></li>
+                <li><a class="dropdown-item btn-export-ajax" href="#" data-format="pdf"><i class="bi bi-file-earmark-pdf text-danger"></i> PDF</a></li>
+            </ul>
+        </div>
+        <button class="btn btn-primary" id="btn-tambah"><i class="bi bi-plus-lg"></i> Tambah Produk</button>
+    </div>
 </div>
 
 <div class="card p-3">
@@ -221,6 +237,54 @@
             },
             error: function () {
                 notif('Gagal menghapus', 'danger');
+            }
+        });
+    });
+
+    // ===== EXPORT XLSX / PDF =====
+    // Cara 1: link biasa (paling sederhana)
+    $('.btn-export-link').on('click', function (e) {
+        e.preventDefault();
+        const format = $(this).data('format');                 // 'xlsx' atau 'pdf'
+        const query = $.param({ search: $('#cari').val() });   // search=kopi
+
+        // Server membalas "Content-Disposition: attachment", jadi browser
+        // langsung mengunduh file dan halaman TIDAK berpindah.
+        window.location.href = `/products/export/${format}?${query}`;
+    });
+
+    // Cara 2: AJAX + Blob (bisa ada loading & penanganan error)
+    $('.btn-export-ajax').on('click', function (e) {
+        e.preventDefault();
+        const format = $(this).data('format');
+        bootstrap.Dropdown.getOrCreateInstance('#btn-export').hide();   // tutup menu dulu
+        const tombol = $('#btn-export').prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Membuat file...');
+
+        $.ajax({
+            url: `/products/export/${format}`,
+            type: 'GET',
+            data: { search: $('#cari').val() },
+            xhrFields: { responseType: 'blob' },   // PENTING: terima sebagai file (biner), bukan teks
+            success: function (blob, status, xhr) {
+                // nama file dari header Content-Disposition
+                const header = xhr.getResponseHeader('Content-Disposition') || '';
+                const cocok = header.match(/filename="?([^";]+)"?/);
+                const namaFile = cocok ? cocok[1] : `data-produk.${format}`;
+
+                // buat link sementara ke Blob, klik, lalu buang
+                const url = URL.createObjectURL(blob);
+                const link = $('<a>').attr({ href: url, download: namaFile }).appendTo('body');
+                link[0].click();
+                link.remove();
+                URL.revokeObjectURL(url);
+
+                notif(`File ${namaFile} berhasil dibuat`);
+            },
+            error: function (xhr) {
+                notif('Gagal membuat file (' + xhr.status + ')', 'danger');
+            },
+            complete: function () {
+                tombol.prop('disabled', false).html('<i class="bi bi-download"></i> Export');
             }
         });
     });
