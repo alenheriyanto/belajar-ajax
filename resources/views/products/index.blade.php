@@ -28,7 +28,7 @@
     </table>
 </div>
 
-{{-- ===== Modal tambah produk ===== --}}
+{{-- ===== Modal tambah / edit produk ===== --}}
 <div class="modal fade" id="modalProduk" tabindex="-1">
     <div class="modal-dialog">
         <form class="modal-content" id="form-produk" novalidate>
@@ -37,6 +37,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <input type="hidden" id="id">  {{-- kosong = tambah, terisi = edit --}}
                 <div class="mb-3">
                     <label class="form-label" for="nama">Nama</label>
                     <input type="text" class="form-control" id="nama" name="nama">
@@ -67,6 +68,7 @@
     const rupiah = n => 'Rp ' + Number(n).toLocaleString('id-ID');
     const token = $('meta[name="csrf-token"]').attr('content');
     const modal = new bootstrap.Modal('#modalProduk');
+    let daftar = {};   // data produk di halaman ini, dicari pakai id
 
     function loadData(page = 1, search = '') {
         $.ajax({
@@ -74,18 +76,19 @@
             type: 'GET',
             data: { page: page, search: search },   // jadi ?page=1&search=kopi
             success: function (res) {
+                daftar = {};
                 let rows = '';
 
                 res.data.forEach(function (p) {
-                    // Tombol Edit & Hapus masih versi biasa (pindah halaman / form).
-                    // Diganti AJAX di modul 6 dan 7.
+                    daftar[p.id] = p;
+                    // Tombol Hapus masih versi biasa (form). Diganti AJAX di modul 7.
                     rows += `<tr>
                         <td class="text-muted">${p.id}</td>
                         <td>${esc(p.nama)}</td>
                         <td class="text-end">${rupiah(p.harga)}</td>
                         <td class="text-center">${p.stok}</td>
                         <td class="text-end">
-                            <a href="/products/${p.id}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
+                            <button class="btn btn-sm btn-outline-primary btn-edit" data-id="${p.id}"><i class="bi bi-pencil"></i> Edit</button>
                             <form action="/products/${p.id}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus produk ini?')">
                                 <input type="hidden" name="_token" value="${token}">
                                 <input type="hidden" name="_method" value="DELETE">
@@ -117,14 +120,30 @@
         }, 400);
     });
 
-    // ===== TAMBAH (POST) =====
+    // ===== TAMBAH (POST) & EDIT (PUT) =====
     function resetForm() {
         $('#form-produk')[0].reset();
+        $('#id').val('');
         $('.is-invalid').removeClass('is-invalid');
     }
 
     $('#btn-tambah').on('click', function () {
         resetForm();
+        $('#judul-modal').text('Tambah Produk');
+        modal.show();
+    });
+
+    // Tombol .btn-edit dibuat oleh AJAX SETELAH halaman dimuat,
+    // jadi event dipasang di document lalu disaring ke '.btn-edit' (event delegation)
+    $(document).on('click', '.btn-edit', function () {
+        const p = daftar[$(this).data('id')];
+
+        resetForm();
+        $('#judul-modal').text('Edit Produk');
+        $('#id').val(p.id);
+        $('#nama').val(p.nama);
+        $('#harga').val(p.harga);
+        $('#stok').val(p.stok);
         modal.show();
     });
 
@@ -132,9 +151,12 @@
         e.preventDefault();
         $('.is-invalid').removeClass('is-invalid');      // bersihkan error lama
 
+        // ada id -> PUT (ubah), kosong -> POST (tambah)
+        const id = $('#id').val();
+
         $.ajax({
-            url: '/products',
-            type: 'POST',
+            url: id ? `/products/${id}` : '/products',
+            type: id ? 'PUT' : 'POST',
             data: $(this).serialize(),                   // nama=...&harga=...&stok=...
             success: function (res) {
                 modal.hide();

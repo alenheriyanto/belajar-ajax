@@ -40,18 +40,17 @@ class ProductController extends Controller
         ], 201);
     }
 
-    public function edit(Product $product)
-    {
-        return view('products.edit', compact('product'));
-    }
-
+    // {product} di URL otomatis dicari di database (route model binding)
     public function update(Request $request, Product $product)
     {
         $data = $request->validate($this->rules(), $this->messages());
 
         $product->update($data);
 
-        return redirect()->route('products.index')->with('success', 'Produk berhasil diubah');
+        return response()->json([
+            'message' => 'Produk berhasil diubah',
+            'data' => $product,
+        ]);
     }
 
     public function destroy(Product $product)
