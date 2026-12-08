@@ -7,9 +7,12 @@
 </div>
 
 <div class="card p-3">
-    <div class="input-group mb-3" style="max-width:420px">
-        <span class="input-group-text"><i class="bi bi-search"></i></span>
-        <input type="text" id="cari" class="form-control" placeholder="Cari nama produk..." autocomplete="off">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="input-group" style="max-width:420px">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" id="cari" class="form-control" placeholder="Cari nama produk..." autocomplete="off">
+        </div>
+        <small class="text-muted" id="info-data"></small>
     </div>
 
     <table class="table table-hover align-middle" id="tabel-produk">
@@ -26,6 +29,8 @@
             <tr><td colspan="5" class="text-center text-muted py-4">Memuat data...</td></tr>
         </tbody>
     </table>
+
+    <nav><ul class="pagination pagination-sm justify-content-center mb-0" id="pagination"></ul></nav>
 </div>
 
 {{-- ===== Modal tambah / edit produk ===== --}}
@@ -68,13 +73,21 @@
     const rupiah = n => 'Rp ' + Number(n).toLocaleString('id-ID');
     const modal = new bootstrap.Modal('#modalProduk');
     let daftar = {};   // data produk di halaman ini, dicari pakai id
+    let halaman = 1;   // halaman yang sedang tampil
 
     function loadData(page = 1, search = '') {
+        halaman = page;
+
         $.ajax({
             url: '/products/data',
             type: 'GET',
             data: { page: page, search: search },   // jadi ?page=1&search=kopi
             success: function (res) {
+                // halaman jadi kosong (misal setelah hapus data terakhir)? mundur satu halaman
+                if (res.data.length === 0 && page > 1) {
+                    return loadData(page - 1, search);
+                }
+
                 daftar = {};
                 let rows = '';
 
@@ -97,9 +110,32 @@
                 }
 
                 $('#tabel-produk tbody').html(rows);
+                $('#info-data').text(res.total ? `Menampilkan ${res.from}–${res.to} dari ${res.total} produk` : '');
+                renderPagination(res);
             }
         });
     }
+
+    // ===== PAGINATION =====
+    // Laravel paginate() sudah mengirim current_page dan last_page di JSON
+    function renderPagination(res) {
+        let html = '';
+
+        for (let i = 1; i <= res.last_page; i++) {
+            const aktif = i === res.current_page ? 'active' : '';
+            html += `<li class="page-item ${aktif}">
+                <a class="page-link" href="#" data-page="${i}">${i}</a>
+            </li>`;
+        }
+
+        $('#pagination').html(res.last_page > 1 ? html : '');
+    }
+
+    // link halaman juga dibuat oleh AJAX -> event delegation
+    $(document).on('click', '#pagination a', function (e) {
+        e.preventDefault();
+        loadData($(this).data('page'), $('#cari').val());
+    });
 
     // ===== LIVE SEARCH (debounce) =====
     let timer;
@@ -155,7 +191,7 @@
             success: function (res) {
                 modal.hide();
                 notif(res.message);
-                loadData(1, $('#cari').val());           // muat ulang tabel saja
+                loadData(id ? halaman : 1, $('#cari').val());   // edit: tetap di halaman ini, tambah: ke halaman 1
             },
             error: function (xhr) {
                 if (xhr.status === 422) {                // error validasi
@@ -181,7 +217,7 @@
             type: 'DELETE',
             success: function (res) {
                 notif(res.message);
-                loadData(1, $('#cari').val());
+                loadData(halaman, $('#cari').val());
             },
             error: function () {
                 notif('Gagal menghapus', 'danger');
