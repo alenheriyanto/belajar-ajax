@@ -57,7 +57,7 @@ class ProductController extends Controller
     {
         $product->delete();
 
-        return redirect()->route('products.index')->with('success', 'Produk berhasil dihapus');
+        return response()->json(['message' => 'Produk berhasil dihapus']);
     }
 
     private function rules(): array

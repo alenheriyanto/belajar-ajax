@@ -66,7 +66,6 @@
 @push('scripts')
 <script>
     const rupiah = n => 'Rp ' + Number(n).toLocaleString('id-ID');
-    const token = $('meta[name="csrf-token"]').attr('content');
     const modal = new bootstrap.Modal('#modalProduk');
     let daftar = {};   // data produk di halaman ini, dicari pakai id
 
@@ -81,7 +80,6 @@
 
                 res.data.forEach(function (p) {
                     daftar[p.id] = p;
-                    // Tombol Hapus masih versi biasa (form). Diganti AJAX di modul 7.
                     rows += `<tr>
                         <td class="text-muted">${p.id}</td>
                         <td>${esc(p.nama)}</td>
@@ -89,11 +87,7 @@
                         <td class="text-center">${p.stok}</td>
                         <td class="text-end">
                             <button class="btn btn-sm btn-outline-primary btn-edit" data-id="${p.id}"><i class="bi bi-pencil"></i> Edit</button>
-                            <form action="/products/${p.id}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus produk ini?')">
-                                <input type="hidden" name="_token" value="${token}">
-                                <input type="hidden" name="_method" value="DELETE">
-                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                            </form>
+                            <button class="btn btn-sm btn-outline-danger btn-hapus" data-id="${p.id}"><i class="bi bi-trash"></i></button>
                         </td>
                     </tr>`;
                 });
@@ -172,6 +166,25 @@
                 } else {
                     notif('Terjadi kesalahan di server', 'danger');
                 }
+            }
+        });
+    });
+
+    // ===== HAPUS (DELETE) =====
+    $(document).on('click', '.btn-hapus', function () {
+        const id = $(this).data('id');
+
+        if (!confirm(`Yakin hapus "${daftar[id].nama}"?`)) return;
+
+        $.ajax({
+            url: `/products/${id}`,
+            type: 'DELETE',
+            success: function (res) {
+                notif(res.message);
+                loadData(1, $('#cari').val());
+            },
+            error: function () {
+                notif('Gagal menghapus', 'danger');
             }
         });
     });

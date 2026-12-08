@@ -20,10 +20,6 @@
 </nav>
 
 <main class="container pb-5">
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
-
     @yield('content')
 </main>
 
