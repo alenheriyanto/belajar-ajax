@@ -1,0 +1,9 @@
+services:
+  app:
+    build: .
+    container_name: belajar-ajax-starter
+    ports:
+      - "${APP_PORT:-8200}:80"
+    volumes:
+      - ./:/var/www/html
+    restart: unless-stopped
