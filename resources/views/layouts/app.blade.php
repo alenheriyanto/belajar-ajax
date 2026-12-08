@@ -35,6 +35,11 @@
     $.ajaxSetup({
         headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') }
     });
+
+    // Ubah teks menjadi aman untuk HTML (mencegah XSS): <b> ditampilkan apa adanya, tidak dijalankan
+    function esc(teks) {
+        return $('<div>').text(teks ?? '').html();
+    }
 </script>
 @stack('scripts')
 </body>

@@ -18,27 +18,52 @@
             </tr>
         </thead>
         <tbody>
-            @forelse ($products as $p)
-                <tr>
-                    <td class="text-muted">{{ $p->id }}</td>
-                    <td>{{ $p->nama }}</td>
-                    <td class="text-end">Rp {{ number_format($p->harga, 0, ',', '.') }}</td>
-                    <td class="text-center">{{ $p->stok }}</td>
-                    <td class="text-end">
-                        <a href="{{ route('products.edit', $p) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
-                        <form action="{{ route('products.destroy', $p) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus produk ini?')">
-                            @csrf
-                            @method('DELETE')
-                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                        </form>
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="5" class="text-center text-muted py-4">Belum ada data</td></tr>
-            @endforelse
+            <tr><td colspan="5" class="text-center text-muted py-4">Memuat data...</td></tr>
         </tbody>
     </table>
-
-    {{ $products->links() }}
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    const rupiah = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+    const token = $('meta[name="csrf-token"]').attr('content');
+
+    function loadData() {
+        $.ajax({
+            url: '/products/data',
+            type: 'GET',
+            success: function (res) {
+                let rows = '';
+
+                res.data.forEach(function (p) {
+                    // Tombol Edit & Hapus masih versi biasa (pindah halaman / form).
+                    // Diganti AJAX di modul 6 dan 7.
+                    rows += `<tr>
+                        <td class="text-muted">${p.id}</td>
+                        <td>${esc(p.nama)}</td>
+                        <td class="text-end">${rupiah(p.harga)}</td>
+                        <td class="text-center">${p.stok}</td>
+                        <td class="text-end">
+                            <a href="/products/${p.id}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
+                            <form action="/products/${p.id}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus produk ini?')">
+                                <input type="hidden" name="_token" value="${token}">
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>`;
+                });
+
+                if (rows === '') {
+                    rows = '<tr><td colspan="5" class="text-center text-muted py-4">Belum ada data</td></tr>';
+                }
+
+                $('#tabel-produk tbody').html(rows);
+            }
+        });
+    }
+
+    loadData();   // panggil sekali saat halaman dibuka
+</script>
+@endpush

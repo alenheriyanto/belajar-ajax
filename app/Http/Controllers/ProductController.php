@@ -6,16 +6,20 @@ use App\Models\Product;
 use Illuminate\Http\Request;
 
 /**
- * CRUD produk versi BIASA (tanpa AJAX).
- * Setiap aksi membalas dengan view atau redirect, jadi halaman selalu reload.
+ * CRUD produk. Diubah bertahap dari versi biasa (view/redirect) menjadi versi AJAX (JSON).
  */
 class ProductController extends Controller
 {
     public function index()
     {
+        return view('products.index');   // hanya kerangka halaman, tanpa data
+    }
+
+    public function data()
+    {
         $products = Product::latest('id')->paginate(8);
 
-        return view('products.index', compact('products'));
+        return response()->json($products);   // data dikirim sebagai JSON
     }
 
     public function create()
